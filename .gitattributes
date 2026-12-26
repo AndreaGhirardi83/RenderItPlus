@@ -1,0 +1,5 @@
+* text=auto
+*.bundle binary
+*.bytes binary
+*.png binary
+*.asset binary

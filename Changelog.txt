@@ -1,0 +1,13 @@
+Version 1.37.100 -
+
+- First public release, based on Render It! by keallu
+- Add GTAO ambient occlusion, in place of the post-processing stack's
+- Add bounce light, contact shadows and a sun shadow pass of its own
+- Add aerial perspective, local exposure, local clarity and physical bloom
+- Add physical lighting and the sun's sheen on asphalt roads (tests, off by default)
+- Add the AgX tonemapper, controls for the game's tonemapper and dithering
+- Add SMAA and FXAA Plus anti-aliasing
+- Add sky presets, simpler sky controls and a cubemap replacer
+- Add game speed, day/night speed and a fixed time of day
+- Add dynamic resolution
+- Stay off when Relight, Lumina or the original Render It! is enabled

@@ -1,0 +1,16 @@
+is_global = true
+
+# Render It! Plus comes from Render It! (keallu) and was not written to StyleCop's rules: its checks are shown in
+# Visual Studio as messages (Error List, "Messages"), not as warnings, so a build reports only real problems.
+# To see them as warnings, change "suggestion" to "warning" below.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = suggestion
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = suggestion
+
+# The XML documentation file is off (the code has no XML comments): StyleCop's notice about it is a message too.
+dotnet_diagnostic.SA0001.severity = suggestion

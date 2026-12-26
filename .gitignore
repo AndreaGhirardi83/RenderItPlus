@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+*.user
+ModOutput/
+
+# Unity
+Library/
+Temp/
+BundleOutput/
+*.csproj.user
+GTAO-shader/*.csproj
+GTAO-shader/*.sln
+UnityShader/*.csproj
+UnityShader/*.sln

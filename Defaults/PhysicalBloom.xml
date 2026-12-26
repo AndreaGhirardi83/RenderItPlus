@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PhysicalBloomSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Enabled>true</Enabled>
+  <Intensity>0.025</Intensity>
+  <Tail>1</Tail>
+  <Threshold>0</Threshold>
+  <SoftKnee>0.5</SoftKnee>
+  <MaxLuminance>80</MaxLuminance>
+  <Radius>1</Radius>
+  <HighlightStart>2.35</HighlightStart>
+  <HighlightExpansion>2.2</HighlightExpansion>
+  <BloomFocus>0.75</BloomFocus>
+  <SunlitOnly>true</SunlitOnly>
+  <SpikesEnabled>true</SpikesEnabled>
+  <SpikeIntensity>0.08</SpikeIntensity>
+  <SpikeThreshold>25</SpikeThreshold>
+  <SpikeCount>6</SpikeCount>
+  <SpikeRotation>15</SpikeRotation>
+  <SpikeLength>1</SpikeLength>
+  <SpikeColour>1</SpikeColour>
+  <SpikeFocus>1</SpikeFocus>
+  <SpikeThin>true</SpikeThin>
+  <Quality>1</Quality>
+  <DisableGameBloom>true</DisableGameBloom>
+  <SettingsRevision>4</SettingsRevision>
+  <ActiveSet>1</ActiveSet>
+</PhysicalBloomSettings>

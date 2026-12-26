@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Render It! Plus - fork of Render It! (keallu, MIT) with GTAO, contact shadows, aerial perspective, cubemaps,
+    game speed and dynamic resolution. Shared settings and paths: Directory.Build.props next to RenderItPlus.sln.
+
+    Build: open RenderItPlus.sln in Visual Studio and build (Release or Debug: both are optimized), or
+      dotnet build RenderItPlus.sln -c Release
+    The mod's files go to ModOutput\RenderItPlus next to the solution: copy that folder into
+    %LOCALAPPDATA%\Colossal Order\Cities_Skylines\Addons\Mods\ with the game closed.
+    With -p:Deploy=true (only with the game closed) they go straight into Mods\RenderItPlus.
+
+    Needs: Cities: Skylines, and the original Render It! subscribed on the Workshop (1794015399: PostProcessing.dll,
+    YamlDotNet.dll and its shader bundles). The two shader bundles of this mod are prebuilt in Bundles\ (rebuild them
+    with Unity 5.6.7f1 from UnityShader and GTAO-shader only when a shader changes).
+  -->
+  <PropertyGroup>
+    <AssemblyName>RenderItPlus</AssemblyName>
+    <RootNamespace>RenderIt</RootNamespace>
+    <BundlesDir>$(MSBuildProjectDirectory)\..\Bundles</BundlesDir>
+    <GTAOBundle Condition="'$(GTAOBundle)' == ''">$(BundlesDir)\gtao.bundle</GTAOBundle>
+    <RenderItPlusBundle Condition="'$(RenderItPlusBundle)' == ''">$(BundlesDir)\renderitplus.bundle</RenderItPlusBundle>
+    <ModOutput Condition="'$(ModOutput)' == '' And '$(Deploy)' == 'true'">$(LOCALAPPDATA)\Colossal Order\Cities_Skylines\Addons\Mods\RenderItPlus</ModOutput>
+    <ModOutput Condition="'$(ModOutput)' == ''">$(MSBuildProjectDirectory)\..\ModOutput\RenderItPlus</ModOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="PostProcessing"><HintPath>$(RenderItWorkshop)\PostProcessing.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="YamlDotNet"><HintPath>$(RenderItWorkshop)\YamlDotNet.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Icons\renderit.png" LogicalName="RenderIt.Icons.renderit.png" />
+    <!-- SMAA lookup textures (original SMAA, MIT): raw 8-bit AreaTex 160x560 RG and SearchTex 64x16 R -->
+    <EmbeddedResource Include="SMAA\AreaTex.bytes" LogicalName="RenderIt.SMAA.AreaTex.bytes" />
+    <EmbeddedResource Include="SMAA\SearchTex.bytes" LogicalName="RenderIt.SMAA.SearchTex.bytes" />
+  </ItemGroup>
+  <Target Name="CheckInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(ManagedPath)\Assembly-CSharp.dll')" Text="Cities: Skylines not found in $(GamePath). Set SteamPath (or GamePath) in Directory.Build.props, or pass -p:SteamPath=..." />
+    <Error Condition="!Exists('$(RenderItWorkshop)\PostProcessing.dll')" Text="The original Render It! (Workshop 1794015399) was not found in $(RenderItWorkshop): subscribe to it, or set RenderItWorkshop / WorkshopPath." />
+    <Error Condition="!Exists('$(GTAOBundle)')" Text="gtao.bundle not found: $(GTAOBundle)" />
+    <Error Condition="!Exists('$(RenderItPlusBundle)')" Text="renderitplus.bundle not found: $(RenderItPlusBundle)" />
+  </Target>
+  <!-- The installable mod folder. Windows, Linux and Mac shaders of the original Render It! are all copied. -->
+  <Target Name="CopyToMods" AfterTargets="Build">
+    <ItemGroup>
+      <WorkshopShaders Include="$(RenderItWorkshop)\Resources\**\*" />
+      <ShippedDefaults Include="$(MSBuildProjectDirectory)\..\Defaults\*.xml" />
+      <RoadPictures Include="$(MSBuildProjectDirectory)\..\RoadPictures\*" />
+      <Licenses Include="$(MSBuildProjectDirectory)\..\LICENSE*" />
+    </ItemGroup>
+    <MakeDir Directories="$(ModOutput)" />
+    <Copy SourceFiles="$(TargetPath);$(TargetDir)CitiesHarmony.API.dll;$(RenderItWorkshop)\PostProcessing.dll;$(RenderItWorkshop)\YamlDotNet.dll;$(GTAOBundle);$(RenderItPlusBundle)"
+          DestinationFolder="$(ModOutput)" />
+    <Copy SourceFiles="@(WorkshopShaders)" DestinationFolder="$(ModOutput)\Resources\%(RecursiveDir)" />
+    <!-- Default settings for a first installation (the author's own; see ShippedDefaults.cs and Defaults\README.txt) -->
+    <Copy Condition="'@(ShippedDefaults)' != ''" SourceFiles="@(ShippedDefaults)" DestinationFolder="$(ModOutput)\Defaults" />
+    <!-- The worn asphalt of the sun's sheen on roads (GroundSheenPictures.cs) -->
+    <Copy SourceFiles="@(RoadPictures)" DestinationFolder="$(ModOutput)\RoadPictures" />
+    <!-- The licenses of this mod and of the work it includes: they must go with every copy -->
+    <Copy SourceFiles="@(Licenses)" DestinationFolder="$(ModOutput)" />
+    <Message Importance="high" Text="Render It! Plus -> $(ModOutput)" />
+  </Target>
+</Project>

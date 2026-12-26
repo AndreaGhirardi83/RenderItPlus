@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LocalClaritySettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Enabled>true</Enabled>
+  <LocalContrast>0.25</LocalContrast>
+  <LargeContrast>0.149999991</LargeContrast>
+  <Texture>0.35</Texture>
+  <Radius>32</Radius>
+  <EdgeThreshold>1</EdgeThreshold>
+  <HighlightDetail>0.5</HighlightDetail>
+  <ShadowProtection>0.5</ShadowProtection>
+  <DistanceFade>true</DistanceFade>
+  <FarLocalContrast>0</FarLocalContrast>
+  <FarTexture>0.19</FarTexture>
+  <FadeStart>800</FadeStart>
+  <FadeEnd>2000</FadeEnd>
+  <DepthOrientation>Auto</DepthOrientation>
+  <SettingsRevision>2</SettingsRevision>
+</LocalClaritySettings>

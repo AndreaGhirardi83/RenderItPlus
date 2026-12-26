@@ -1,0 +1,290 @@
+﻿using ColossalFramework.UI;
+using RenderIt.Managers;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace RenderIt.Panels
+{
+    public class ColorsPanel : UIPanel
+    {
+        private UITextureAtlas _ingameAtlas;
+        private UILabel _title;
+        private UIButton _close;
+        private UIDragHandle _dragHandle;
+        private UIPanel _panel;
+        private UILabel _dropDownLabel;
+        private UIDropDown _dropDown;
+        private UILabel _redSliderLabel;
+        private UILabel _redSliderNumeral;
+        private UISlider _redSlider;
+        private UILabel _greenSliderLabel;
+        private UILabel _greenSliderNumeral;
+        private UISlider _greenSlider;
+        private UILabel _blueSliderLabel;
+        private UILabel _blueSliderNumeral;
+        private UISlider _blueSlider;
+
+        private List<Profile.TimedColor> _timedColors;
+
+        public override void Start()
+        {
+            base.Start();
+
+            try
+            {
+                _ingameAtlas = ResourceLoader.GetAtlas("Ingame");
+
+                CreateUI();
+            }
+            catch (Exception e)
+            {
+                Debug.Log("[Render It! Plus] ColorsPanel:Start -> Exception: " + e.Message);
+            }
+        }
+
+        public override void OnDestroy()
+        {
+            base.OnDestroy();
+
+            try
+            {
+                DestroyGameObject(_title);
+                DestroyGameObject(_close);
+                DestroyGameObject(_dragHandle);
+                DestroyGameObject(_panel);
+                DestroyGameObject(_dropDownLabel);
+                DestroyGameObject(_dropDown);
+                DestroyGameObject(_redSliderLabel);
+                DestroyGameObject(_redSliderNumeral);
+                DestroyGameObject(_redSlider);
+                DestroyGameObject(_greenSliderLabel);
+                DestroyGameObject(_greenSliderNumeral);
+                DestroyGameObject(_greenSlider);
+                DestroyGameObject(_blueSliderLabel);
+                DestroyGameObject(_blueSliderNumeral);
+                DestroyGameObject(_blueSlider);
+            }
+            catch (Exception e)
+            {
+                Debug.Log("[Render It! Plus] ColorsPanel:OnDestroy -> Exception: " + e.Message);
+            }
+        }
+
+        private void DestroyGameObject(UIComponent component)
+        {
+            if (component != null)
+            {
+                Destroy(component.gameObject);
+            }
+        }
+
+        private void CreateUI()
+        {
+            try
+            {
+                backgroundSprite = "MenuPanel2";
+                isVisible = false;
+                canFocus = true;
+                isInteractive = true;
+                width = 400f;
+                height = 300f;
+                relativePosition = new Vector3(Mathf.Floor((GetUIView().fixedWidth - width) / 2f), Mathf.Floor((GetUIView().fixedHeight - height) / 2f));
+
+                _title = UIUtils.CreateMenuPanelTitle(this, _ingameAtlas, "Render It! - Colors");
+                _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+
+                _close = UIUtils.CreateMenuPanelCloseButton(this, _ingameAtlas);
+                _close.relativePosition = new Vector3(width - 37f, 3f);
+                _close.eventClick += (component, eventParam) =>
+                {
+                    if (!eventParam.used)
+                    {
+                        _close.parent.Hide();
+
+                        eventParam.Use();
+                    }
+                };
+
+                _dragHandle = UIUtils.CreateMenuPanelDragHandle(this);
+                _dragHandle.width = width - 40f;
+                _dragHandle.height = 40f;
+                _dragHandle.relativePosition = Vector3.zero;
+
+                _panel = UIUtils.CreatePanel(this, "ColorsPanel");
+                _panel.width = width - 40f;
+                _panel.height = height - 40f;
+                _panel.relativePosition = new Vector3(20f, 50f);
+                _panel.autoLayout = true;
+                _panel.autoLayoutStart = LayoutStart.TopLeft;
+                _panel.autoLayoutDirection = LayoutDirection.Vertical;
+                _panel.autoLayoutPadding.left = 5;
+                _panel.autoLayoutPadding.right = 0;
+                _panel.autoLayoutPadding.top = 0;
+                _panel.autoLayoutPadding.bottom = 10;
+
+                _dropDownLabel = UIUtils.CreateLabel(_panel, "TimeLabel", "Time");
+                _dropDownLabel.tooltip = "Select the time for adjusting the red, green and blue primary color of light";
+
+                _dropDown = UIUtils.CreateDropDown(_panel, "TimeDropDown", _ingameAtlas);
+                _dropDown.width = _panel.width / 2f;
+                _dropDown.eventSelectedIndexChanged += (component, value) =>
+                {
+                    if (value != -1 && _timedColors != null && value < _timedColors.Count)
+                    {
+                        _redSlider.value = _timedColors[value].Red;
+                        _greenSlider.value = _timedColors[value].Green;
+                        _blueSlider.value = _timedColors[value].Blue;
+                    }
+                };
+
+                _redSliderLabel = UIUtils.CreateLabel(_panel, "RedSliderLabel", "Red");
+                _redSliderLabel.tooltip = "Set the red primary color of light";
+
+                _redSliderNumeral = UIUtils.CreateLabel(_redSliderLabel, "RedSliderNumeral", "0");
+                _redSliderNumeral.width = 100f;
+                _redSliderNumeral.textAlignment = UIHorizontalAlignment.Right;
+                _redSliderNumeral.relativePosition = new Vector3(_panel.width - _redSliderNumeral.width - 10f, 0f);
+
+                _redSlider = UIUtils.CreateSlider(_panel, "RedSlider", _ingameAtlas, 0f, 255f, 1f, 1f, 0f);
+                _redSlider.eventValueChanged += (component, value) =>
+                {
+                    _redSliderNumeral.text = value.ToString();
+                    if (_timedColors == null || _dropDown.selectedIndex < 0 || _dropDown.selectedIndex >= _timedColors.Count) return;
+                    _timedColors[_dropDown.selectedIndex].Red = (byte)value;
+                    ProfileManager.Instance.Apply();
+                };
+
+                _greenSliderLabel = UIUtils.CreateLabel(_panel, "GreenSliderLabel", "Green");
+                _greenSliderLabel.tooltip = "Set the green primary color of light";
+
+                _greenSliderNumeral = UIUtils.CreateLabel(_greenSliderLabel, "GreenSliderNumeral", "0");
+                _greenSliderNumeral.width = 100f;
+                _greenSliderNumeral.textAlignment = UIHorizontalAlignment.Right;
+                _greenSliderNumeral.relativePosition = new Vector3(_panel.width - _greenSliderNumeral.width - 10f, 0f);
+
+                _greenSlider = UIUtils.CreateSlider(_panel, "GreenSlider", _ingameAtlas, 0f, 255f, 1f, 1f, 0f);
+                _greenSlider.eventValueChanged += (component, value) =>
+                {
+                    _greenSliderNumeral.text = value.ToString();
+                    if (_timedColors == null || _dropDown.selectedIndex < 0 || _dropDown.selectedIndex >= _timedColors.Count) return;
+                    _timedColors[_dropDown.selectedIndex].Green = (byte)value;
+                    ProfileManager.Instance.Apply();
+                };
+
+                _blueSliderLabel = UIUtils.CreateLabel(_panel, "BlueSliderLabel", "Blue");
+                _blueSliderLabel.tooltip = "Set the blue primary color of light";
+
+                _blueSliderNumeral = UIUtils.CreateLabel(_blueSliderLabel, "BlueSliderNumeral", "0");
+                _blueSliderNumeral.width = 100f;
+                _blueSliderNumeral.textAlignment = UIHorizontalAlignment.Right;
+                _blueSliderNumeral.relativePosition = new Vector3(_panel.width - _blueSliderNumeral.width - 10f, 0f);
+
+                _blueSlider = UIUtils.CreateSlider(_panel, "BlueSlider", _ingameAtlas, 0f, 255f, 1f, 1f, 0f);
+                _blueSlider.eventValueChanged += (component, value) =>
+                {
+                    _blueSliderNumeral.text = value.ToString();
+                    if (_timedColors == null || _dropDown.selectedIndex < 0 || _dropDown.selectedIndex >= _timedColors.Count) return;
+                    _timedColors[_dropDown.selectedIndex].Blue = (byte)value;
+                    ProfileManager.Instance.Apply();
+                };
+
+                // A number field next to each slider (whole numbers 0-255: the slider holds the exact value)
+                UIUtils.AttachNumberField(_redSlider, _redSliderNumeral, _ingameAtlas, () => _redSlider.value, v => _redSlider.value = Mathf.Round(v));
+                UIUtils.AttachNumberField(_greenSlider, _greenSliderNumeral, _ingameAtlas, () => _greenSlider.value, v => _greenSlider.value = Mathf.Round(v));
+                UIUtils.AttachNumberField(_blueSlider, _blueSliderNumeral, _ingameAtlas, () => _blueSlider.value, v => _blueSlider.value = Mathf.Round(v));
+            }
+            catch (Exception e)
+            {
+                Debug.Log("[Render It! Plus] ColorsPanel:CreateUI -> Exception: " + e.Message);
+            }
+        }
+
+        public void SetColors(int colors)
+        {
+            try
+            {
+                switch (colors)
+                {
+                    case 1:
+                        _timedColors = ProfileManager.Instance.ActiveProfile.LightColors;
+                        _title.text = "Render It! - Sun & Moon Colors";
+                        _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+                        break;
+                    case 2:
+                        _timedColors = ProfileManager.Instance.ActiveProfile.SkyColors;
+                        _title.text = "Render It! - Sky Colors";
+                        _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+                        break;
+                    case 3:
+                        _timedColors = ProfileManager.Instance.ActiveProfile.EquatorColors;
+                        _title.text = "Render It! - Equator Colors";
+                        _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+                        break;
+                    case 4:
+                        _timedColors = ProfileManager.Instance.ActiveProfile.GroundColors;
+                        _title.text = "Render It! - Ground Colors";
+                        _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+                        break;
+                    default:
+                        _timedColors = ProfileManager.Instance.ActiveProfile.LightColors;
+                        _title.text = "Render It! - Sun & Moon Colors";
+                        _title.relativePosition = new Vector3(width / 2f - _title.width / 2f, 15f);
+                        break;
+                }
+
+                // Deselect first: the index is usually 0 again, and without a change the sliders would keep
+                // showing the previous list (another colour set, or the values from before a Reset).
+                _dropDown.selectedIndex = -1;
+                _dropDown.items = _timedColors.Select(x => TimeOfDay(x.Time)).ToArray();
+                _dropDown.selectedIndex = _timedColors.Count > 0 ? 0 : -1;
+            }
+            catch (Exception e)
+            {
+                Debug.Log("[Render It! Plus] ColorsPanel:SetColors -> Exception: " + e.Message);
+            }
+        }
+
+        private string TimeOfDay(float value)
+        {
+            string name = string.Empty;
+
+            if (value < 0.25f)
+            {
+                name = "Night/Dawn";
+            }
+            else if (value >= 0.25f && value < 0.275f)
+            {
+                name = "Sunrise";
+            }
+            else if (value >= 0.275f && value < 0.325f)
+            {
+                name = "Morning";
+            }
+            else if (value >= 0.325f && value < 0.68f)
+            {
+                name = "Noon";
+            }
+            else if (value >= 0.68f && value < 0.73f)
+            {
+                name = "Evening";
+            }
+            else if (value >= 0.73f && value < 0.76f)
+            {
+                name = "Sunset";
+            }
+            else if (value >= 0.76f)
+            {
+                name = "Dusk/Night";
+            }
+
+            float timeOfDay = value * 24f;
+
+            int hour = (int)Mathf.Floor(timeOfDay);
+            int minute = (int)Mathf.Floor((timeOfDay - hour) * 60.0f);
+
+            return name + " (~" + hour.ToString("00") + ":" + minute.ToString("00") + ")";
+        }
+    }
+}

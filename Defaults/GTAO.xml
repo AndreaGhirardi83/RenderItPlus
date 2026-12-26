@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GTAOSettings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Enabled>true</Enabled>
+  <Mode>AmbientOnly</Mode>
+  <Quality>1</Quality>
+  <HalfResolution>true</HalfResolution>
+  <Radius>40</Radius>
+  <RadiusPerKm>6</RadiusPerKm>
+  <MaxRadiusPixels>1376</MaxRadiusPixels>
+  <FalloffFraction>0.4</FalloffFraction>
+  <Intensity>1</Intensity>
+  <MinAmbient>0.4</MinAmbient>
+  <Power>1.4</Power>
+  <FadeStart>1500</FadeStart>
+  <FadeEnd>4000</FadeEnd>
+  <Blur>false</Blur>
+  <BlurFine>false</BlurFine>
+  <BlurDepthTolerancePercent>0.5</BlurDepthTolerancePercent>
+  <TreeIntensity>0.4</TreeIntensity>
+  <TreeThreshold>0.42</TreeThreshold>
+  <AmbientNormalMaps>true</AmbientNormalMaps>
+  <ThinObjects>true</ThinObjects>
+  <ThinMaxWidth>3</ThinMaxWidth>
+  <DetailEnabled>true</DetailEnabled>
+  <DetailRadius>1.25</DetailRadius>
+  <DetailMaxPixels>100</DetailMaxPixels>
+  <DetailSteps>4</DetailSteps>
+  <DetailIntensity>0.35</DetailIntensity>
+  <DetailPower>1</DetailPower>
+  <TemporalEnabled>true</TemporalEnabled>
+  <TemporalFrames>8</TemporalFrames>
+  <TemporalWhileMoving>true</TemporalWhileMoving>
+  <TemporalMovingFrames>8</TemporalMovingFrames>
+  <SettingsRevision>10</SettingsRevision>
+</GTAOSettings>
