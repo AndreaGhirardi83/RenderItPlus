@@ -570,10 +570,24 @@ Factor 0.5 to 4 (like Lumina): below 1 fewer pixels, above 1 supersampling. The 
 with a cubic filter (Sharp, Balanced, Soft), or with "Bilinear (old)": successive halvings, then a bilinear step.
 
 **Video memory**: each rendered pixel takes about 210 bytes over all the full-size buffers (the game's, the effects', Real
-Glass's; measured in game). At 4K that is 1.6 GB more for each extra row, 2.0 GB at factor 1.5, 4.9 GB at factor 2. What does
-not fit with the city goes to RAM and the game falls to a few FPS, so factor and rows are lowered until these buffers take no
-more than 63% of the GPU's memory, but never below the screen's size (at 4K with 12 GB: factor 2, 1.5 with 2 rows, or 4 rows
-at factor 1). A large city may leave less than that.
+Glass's; measured in game), or about 150 with **"Real Glass reflections at screen size"** (on by default, shown when Real Glass
+& Water is enabled): the reflections in the glass and in the water are then computed at the screen's size, with about the
+detail and the steadiness they have without dynamic resolution. Untick it if distant windows less than a pixel tall flicker.
+What does not fit with the city goes to RAM and the game falls to a few FPS, so factor and rows are lowered until these buffers
+take no more than 53% of the GPU's memory, but never below the screen's size. A large city may leave less than that, above
+all on 6 and 8 GB cards: lower the factor or the rows if the FPS collapse. Estimates at 4K:
+
+| | Option on | Option off |
+|---|---|---|
+| Memory added, 2 rows | 1.2 GB | 1.6 GB |
+| Memory added, 3 rows | 2.3 GB | 3.2 GB |
+| Memory added, factor 1.5 | 1.4 GB | 2.0 GB |
+| Memory added, factor 1.5 with 2 rows | 4.1 GB | 5.7 GB |
+| Memory added, factor 2 | 3.5 GB | 4.9 GB |
+| Largest factor on a 12 GB card, 1 / 2 / 3 / 4 rows | 2.2 / 1.55 / 1.25 / 1.1 | 1.95 / 1.35 / 1.1 / not allowed |
+
+For horizontal lines the rows are the better use of the memory: factor 1 with 3 rows is as steady as factor 1.5 with 2, with
+2/3 of the pixels.
 
 **Rows per pixel** (1 = off, 2, 3, 4), multiplied by the factor (keep it at 1): more rows of pixels, same columns. Lines thinner than a pixel
 flicker while the camera moves because the rows of pixels hit or miss them, and in this game most of them are almost

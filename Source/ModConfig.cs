@@ -62,6 +62,8 @@ namespace RenderIt
         // Resolve filter when the factor or the rows are not 1: 0 = bilinear (old), 1 = sharp (Catmull-Rom),
         // 2 = balanced (Mitchell), 3 = soft (B-spline). See Resolve.shader.
         public int DynamicResolutionFilter { get; set; } = 2;
+        // Real Glass & Water's reflections as large as the screen when the city is rendered larger (RealGlassScreenSize.cs).
+        public bool DynamicResolutionGlassAtScreenSize { get; set; } = true;
         // While the factor in use is 2 or more: every antialiasing off (game's SMAA, PPv1 FXAA/TAA, SMAA, FXAA Plus).
         public bool DynamicResolutionNoAA { get; set; } = false;
 

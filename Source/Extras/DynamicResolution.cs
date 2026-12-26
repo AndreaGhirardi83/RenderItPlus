@@ -24,6 +24,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using RenderIt.Helpers;
 
 namespace RenderIt.Extras
 {
@@ -32,12 +33,13 @@ namespace RenderIt.Extras
         public const float MinFactor = 0.5f;
         public const float MaxFactor = 4f;
         public const int MaxRows = 4;
-        // Video memory per rendered pixel of all the full-size buffers together (the game's, the effects', Real Glass's),
-        // measured in game at 4K: 1.7 GB more with 2 rows, 4.9 at factor 2, 9.3 at 1.5 with 3 rows.
-        private const float BytesPerPixel = 210f;
-        // The share of the GPU's memory those buffers may take; the city's textures and models need the rest. At 4K, 12 GB
-        // stop at factor 1.5 with 2 rows, heavy but playable in game, and just above factor 2 (or 4 rows).
-        private const float MemoryShare = 0.63f;
+        // Video memory per rendered pixel of all the full-size buffers together (the game's, the effects', Real Glass's): 210
+        // measured in game at 4K (1.7 GB more with 2 rows, 4.9 at factor 2, 9.3 at 1.5 with 3 rows). Of these, 60 are Real
+        // Glass's reflections, which can stay at the screen's size (RealGlassScreenSize).
+        private const float BytesPerPixel = 150f, GlassBytesPerPixel = 60f;
+        // The share of the GPU's memory those buffers may take; the city's textures and models need the rest. Measured in game
+        // with 12 GB, at 4K: 4.5 GB for the rest, and Windows left the game 10.9.
+        private const float MemoryShare = 0.53f;
         private const string LuminaCameraName = "Lumina dynamic resolution";
 
         public static DynamicResolution Instance { get; private set; }
@@ -58,6 +60,7 @@ namespace RenderIt.Extras
         private int _requestedRows = 1;         // rows per column, as asked
         private int _rows = 1;                  // in use
         private bool _halfFloat;
+        private bool _glassAtScreenSize;        // the memory limit depends on it
         private int _filter = -1;
         private Material _resolve;
         private static readonly int ResolveTmpId = Shader.PropertyToID("_RenderItPlusResolveV");
@@ -192,8 +195,9 @@ namespace RenderIt.Extras
             int rows = Mathf.Clamp(cfg.DynamicResolutionRows, 1, MaxRows);
             bool halfFloat = cfg.DynamicResolutionHalfFloat;
             int filter = Mathf.Clamp(cfg.DynamicResolutionFilter, 0, 3);
+            bool glassAtScreenSize = RealGlassScreenSize.Active;
             bool sameTarget = _target != null && factor == _requestedFactor && rows == _requestedRows &&
-                              halfFloat == _halfFloat && Screen.width == _screenW && Screen.height == _screenH;
+                              halfFloat == _halfFloat && glassAtScreenSize == _glassAtScreenSize && Screen.width == _screenW && Screen.height == _screenH;
             _requestedFactor = factor;
             _requestedRows = rows;
             if (sameTarget)
@@ -207,6 +211,7 @@ namespace RenderIt.Extras
             _screenW = Screen.width;
             _screenH = Screen.height;
             _halfFloat = halfFloat;
+            _glassAtScreenSize = glassAtScreenSize;
 
             if (rows != 1 && !RenderManagerUpdateCameraInfoPatch.Applied)
             {
@@ -250,7 +255,10 @@ namespace RenderIt.Extras
 
         public static float MemoryGB(int width, int height)
         {
-            return (float)width * height * BytesPerPixel / (1024f * 1024f * 1024f);
+            float pixels = (float)width * height;
+            float glassPixels = OtherMods.RealGlass == null ? 0f
+                              : RealGlassScreenSize.Active ? Mathf.Min(pixels, (float)Screen.width * Screen.height) : pixels;
+            return (pixels * BytesPerPixel + glassPixels * GlassBytesPerPixel) / (1024f * 1024f * 1024f);
         }
 
         // Lowers the factor and, only if factor 1 (or the lower one asked) is still too much, the rows, to what the GPU can hold.
@@ -267,7 +275,11 @@ namespace RenderIt.Extras
         {
             int maxSize = SystemInfo.maxTextureSize;
             float bySize = Mathf.Min((float)maxSize / Screen.width, (float)maxSize / (Screen.height * rows));
-            float byMemory = Mathf.Sqrt(SystemInfo.graphicsMemorySize / 1024f * MemoryShare / MemoryGB(Screen.width, Screen.height * rows));
+            // Memory at factor 1 and at factor 2, which has 4 times the pixels: the part that grows with them, and the rest
+            float one = MemoryGB(Screen.width, Screen.height * rows);
+            float growing = (MemoryGB(Screen.width * 2, Screen.height * 2 * rows) - one) / 3f;
+            float left = SystemInfo.graphicsMemorySize / 1024f * MemoryShare - (one - growing);
+            float byMemory = Mathf.Sqrt(Mathf.Max(left, 0f) / growing);
             if (rows == 1) byMemory = Mathf.Max(byMemory, 1f);
             return Mathf.Floor(Mathf.Min(bySize, byMemory) * 20f) / 20f;
         }

@@ -322,6 +322,7 @@
   <DynamicResolutionRows>1</DynamicResolutionRows>
   <DynamicResolutionHalfFloat>true</DynamicResolutionHalfFloat>
   <DynamicResolutionFilter>2</DynamicResolutionFilter>
+  <DynamicResolutionGlassAtScreenSize>true</DynamicResolutionGlassAtScreenSize>
   <DynamicResolutionNoAA>false</DynamicResolutionNoAA>
   <SunStepDegrees>0.049999997</SunStepDegrees>
   <AerialEnabled>true</AerialEnabled>

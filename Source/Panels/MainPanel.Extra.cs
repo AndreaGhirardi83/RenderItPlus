@@ -283,13 +283,19 @@ namespace RenderIt.Panels
                 // The buffer is recreated when the slider is released, not on every drag step (with the wheel, on every notch).
                 AddSlider(panel, "ExtraDRFactor", "Resolution factor",
                     "Below 1 = fewer pixels (more FPS), above 1 = supersampling. Right-click: back to 1.\n" +
-                    "The number of GB is the video memory added, with every effect and Real Glass on. If it does not fit together with\n" +
+                    "The number of GB is an estimate of the video memory added, with every effect on. If it does not fit together with\n" +
                     "the city, the game falls to a few FPS: factor and rows are lowered to what the GPU can hold, but a large city may leave less.\n" +
                     "With the cubic filters any factor works well: 1.5 costs about half of 2.",
                     DynamicResolution.MinFactor, DynamicResolution.MaxFactor, 0.05f, ModConfig.Instance.DynamicResolutionFactor, 1f,
                     renderSize,
                     v => { ModConfig.Instance.DynamicResolutionFactor = v; },
                     v => SyncDynamicResolution());
+
+                Action showSize = () =>
+                {
+                    UILabel size = panel.Find<UILabel>("ExtraDRFactorNumeral");
+                    if (size != null) size.text = renderSize(ModConfig.Instance.DynamicResolutionFactor);
+                };
 
                 UILabel rl = UIUtils.CreateLabel(panel, "ExtraDRRowsLabel", "Rows per pixel (steadier horizontal lines)");
                 rl.width = panel.width - 10f;
@@ -310,8 +316,7 @@ namespace RenderIt.Panels
                     if (index < 0 || index >= DynamicResolution.MaxRows) return;
                     ModConfig.Instance.DynamicResolutionRows = index + 1;
                     ModConfig.Instance.Save();
-                    UILabel size = panel.Find<UILabel>("ExtraDRFactorNumeral");
-                    if (size != null) size.text = renderSize(ModConfig.Instance.DynamicResolutionFactor);
+                    showSize();
                     SyncDynamicResolution();
                 };
 
@@ -332,6 +337,22 @@ namespace RenderIt.Panels
                     ModConfig.Instance.Save();
                     SyncDynamicResolution();
                 };
+
+                if (RealGlassScreenSize.Available)
+                {
+                    UICheckBox glassCheck = UIUtils.CreateCheckBox(panel, "ExtraDRGlassCheckBox", _ingameAtlas,
+                        "Real Glass reflections at screen size", ModConfig.Instance.DynamicResolutionGlassAtScreenSize);
+                    glassCheck.tooltip = "Recommended. When the city is rendered larger than the screen, the reflections of Real Glass & Water in the glass and\n" +
+                                         "in the water keep about the detail they have without dynamic resolution, and take no more video memory: at 4K\n" +
+                                         "about 0.5 GB less with 2 rows, 0.9 with 3 rows, 1.6 at factor 1.5 with 2 rows.";
+                    glassCheck.eventCheckChanged += (component, value) =>
+                    {
+                        ModConfig.Instance.DynamicResolutionGlassAtScreenSize = value;
+                        ModConfig.Instance.Save();
+                        showSize();
+                        SyncDynamicResolution();
+                    };
+                }
 
                 UICheckBox noAACheck = UIUtils.CreateCheckBox(panel, "ExtraDRNoAACheckBox", _ingameAtlas,
                     "No antialiasing at factor 2 or more", ModConfig.Instance.DynamicResolutionNoAA);

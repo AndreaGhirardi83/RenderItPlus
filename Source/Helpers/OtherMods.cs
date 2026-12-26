@@ -34,6 +34,7 @@ namespace RenderIt.Helpers
         public static Assembly ThemeMixer { get; private set; }
         public static Assembly CubemapReplacer { get; private set; }
         public static Assembly FogController { get; private set; }
+        public static Assembly RealGlass { get; private set; }   // Real Glass & Water: no value in common
 
         public static bool AnyOverridden
         {
@@ -56,6 +57,7 @@ namespace RenderIt.Helpers
                 ThemeMixer = Find("ThemeMixer");
                 CubemapReplacer = Find("SkyboxReplacer");
                 FogController = Find("FogController");
+                RealGlass = Find("RealGlass");
             }
             catch (Exception e)
             {

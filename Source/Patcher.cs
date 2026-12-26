@@ -13,6 +13,7 @@ namespace RenderIt
 
         private static bool patched = false;
         private static bool playItPatched, cubemapReplacerPatched;
+        private static Assembly realGlassPatched;   // another one when the game loads an updated copy of that mod
 
         // Patches in place only while no mod that has priority (Relight, Lumina, Render It!) is enabled. Called when this
         // mod is enabled, when a level starts loading and when it has loaded: the other mods can be switched in between.
@@ -64,8 +65,10 @@ namespace RenderIt
             Harmony harmony = new Harmony(HarmonyId);
             harmony.UnpatchAll(HarmonyId);
             RenderManagerUpdateCameraInfoPatch.Unpatched();
+            RenderIt.Extras.RealGlassScreenSize.Unpatched();
             patched = false;
             playItPatched = cubemapReplacerPatched = false;
+            realGlassPatched = null;
         }
 
         // The mods Render It! Plus takes some values over from. Without these patches Play It! would write its location back
@@ -73,6 +76,7 @@ namespace RenderIt
         // Replacer would build and set its own cubemap when the city loads. Cubemap Replacer has two versions
         // with the same assembly name: the Workshop one (1183931915), and the one on GitHub, which also has the outer space
         // cubemap and a component writing the cubemaps on every frame (nothing at all if Initialize is skipped).
+        // Real Glass & Water keeps all its values: only the size of some of its buffers changes (RealGlassScreenSize).
         private static void PatchOtherMods()
         {
             if (OtherMods.PlayIt != null && !playItPatched)
@@ -90,6 +94,11 @@ namespace RenderIt
                 Skip(OtherMods.CubemapReplacer, main, nameof(CubemapReplacerPrefix), true, "SetDayCubemap", "SetNightCubemap");
                 Skip(OtherMods.CubemapReplacer, main, nameof(CubemapReplacerPrefix), false, "MinimizeHorizon", "SetOuterSpaceCubemap");
                 Skip(OtherMods.CubemapReplacer, "SkyboxReplacer.CubemapMonitor", nameof(CubemapReplacerPrefix), false, "Update", "OnDestroy");
+            }
+            if (OtherMods.RealGlass != null && OtherMods.RealGlass != realGlassPatched)
+            {
+                realGlassPatched = OtherMods.RealGlass;
+                RenderIt.Extras.RealGlassScreenSize.Patch(new Harmony(HarmonyId), realGlassPatched);
             }
         }
 
