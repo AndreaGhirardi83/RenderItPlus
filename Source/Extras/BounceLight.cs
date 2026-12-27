@@ -578,8 +578,8 @@ namespace RenderIt.Extras
             if (forAO)
             {
                 // The bounce and the share at full resolution, for the occlusion to apply in its "ambient light only"
-                // mode, read at the pixels' centres. Temporary: once released (cbCapture) the camera's image effects
-                // reuse its memory, and find it with the filter they expect.
+                // mode, read at the pixels' centres. Released in cbCapture. Bilinear, as anything that gets the texture
+                // from the pool after it expects.
                 cbTrace.GetTemporaryRT(idShare, w, h, 0, FilterMode.Bilinear, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
                 Draw(idShare, PassShare);
             }
