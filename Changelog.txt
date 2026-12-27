@@ -9,5 +9,5 @@ Version 1.37.100 -
 - Add SMAA and FXAA Plus anti-aliasing
 - Add sky presets, simpler sky controls and a cubemap replacer
 - Add game speed, day/night speed and a fixed time of day
-- Add dynamic resolution
+- Add dynamic resolution, with Real Glass & Water's reflections kept at the screen's size to save video memory
 - Stay off when Relight, Lumina or the original Render It! is enabled
