@@ -55,6 +55,9 @@ namespace RenderIt.Extras
         private RenderTexture _target;
 
         private CommandBuffer _present;
+        // With extra rows, for Intersection Marking Tool's paint: the picture's shape around the final pass (see SetShape)
+        private CommandBuffer _shape, _shapeBack;
+        private bool _shapeSet;
         private float _requestedFactor = -1f;   // as asked, before the GPU's limits (the cap must not cause a rebuild every frame)
         private float _factor = -1f;            // in use
         private int _requestedRows = 1;         // rows per column, as asked
@@ -66,6 +69,7 @@ namespace RenderIt.Extras
         private static readonly int ResolveTmpId = Shader.PropertyToID("_RenderItPlusResolveV");
         private static readonly int ResolveSizeId = Shader.PropertyToID("_RIPRS_Size");
         private static readonly int ResolveKernelId = Shader.PropertyToID("_RIPRS_Kernel");
+        private static readonly int ScreenParamsId = Shader.PropertyToID("_ScreenParams");
         private const float ResolveMax = 64f;   // largest value of a pixel (Resolve.shader)
         // Mitchell-Netravali (B, C) per filter index 1..3
         private static readonly Vector2[] Kernels = { Vector2.zero, new Vector2(0f, 0.5f), new Vector2(1f / 3f, 1f / 3f), new Vector2(1f, 0f) };
@@ -313,11 +317,54 @@ namespace RenderIt.Extras
             if (rows != CameraUtils.RowsPerColumn)
             {
                 CameraUtils.SetRowsPerColumn(rows);
-                if (rows == 1) _city.ResetAspect();
+                if (rows == 1) SquareRows();
             }
             if (rows == 1) return;
             float aspect = (float)_city.pixelWidth * rows / Mathf.Max(_city.pixelHeight, 1);
-            if (_city.aspect != aspect) _city.aspect = aspect;
+            if (_city.aspect == aspect && _shapeSet) return;
+            _city.aspect = aspect;
+            SetShape(rows);
+        }
+
+        private void SquareRows()
+        {
+            _city.ResetAspect();
+            if (_shapeSet && _shape != null)
+            {
+                _city.RemoveCommandBuffer(CameraEvent.BeforeFinalPass, _shape);
+                _city.RemoveCommandBuffer(CameraEvent.AfterFinalPass, _shapeBack);
+            }
+            _shapeSet = false;
+        }
+
+        // Intersection Marking Tool's shader (Custom/Marking: lines, crosswalks, flat fillers) finds the place of each pixel on
+        // the road from the camera's vertical angle and the picture's shape, width / height in pixels. With extra rows each pixel
+        // would take the paint of a place nearer to the middle of the screen, and none where that is out of the marking. In the
+        // final pass, where it draws, _ScreenParams holds the shape with square pixels; no shader of the game or of Real Glass
+        // reads it there.
+        private void SetShape(int rows)
+        {
+            if (!_shapeSet && Loading.StandaloneModEnabled("IntersectionMarkingTool"))
+            {
+                if (_shape == null)
+                {
+                    _shape = new CommandBuffer { name = "Render It! Plus - square pixels for Intersection Marking Tool" };
+                    _shapeBack = new CommandBuffer { name = "Render It! Plus - rendered pixels again" };
+                }
+                _city.AddCommandBuffer(CameraEvent.BeforeFinalPass, _shape);
+                // First: Real Glass's buffers of the same event need the true size (Unity only appends)
+                CommandBuffer[] others = _city.GetCommandBuffers(CameraEvent.AfterFinalPass);
+                _city.RemoveCommandBuffers(CameraEvent.AfterFinalPass);
+                _city.AddCommandBuffer(CameraEvent.AfterFinalPass, _shapeBack);
+                foreach (CommandBuffer other in others) _city.AddCommandBuffer(CameraEvent.AfterFinalPass, other);
+            }
+            _shapeSet = true;
+            if (_shape == null) return;
+            float w = _city.pixelWidth, h = _city.pixelHeight;
+            _shape.Clear();
+            _shape.SetGlobalVector(ScreenParamsId, new Vector4(w * rows, h, 1f + 1f / (w * rows), 1f + 1f / h));
+            _shapeBack.Clear();
+            _shapeBack.SetGlobalVector(ScreenParamsId, new Vector4(w, h, 1f + 1f / w, 1f + 1f / h));
         }
 
         private RenderTexture CreateTarget(float factor, int rows)
@@ -502,7 +549,7 @@ namespace RenderIt.Extras
             if (_city != null)
             {
                 if (_city.targetTexture == _target) _city.targetTexture = null;
-                if (_rows != 1) _city.ResetAspect();
+                if (_rows != 1) SquareRows();
             }
             _rows = 1;
             CameraUtils.SetRowsPerColumn(1);
@@ -525,6 +572,7 @@ namespace RenderIt.Extras
                 if (_presenter != null && _present != null) _presenter.RemoveCommandBuffer(CameraEvent.AfterEverything, _present);
                 if (_present != null) { _present.Release(); _present = null; }
                 ReleaseTargets();
+                if (_shape != null) { _shape.Release(); _shapeBack.Release(); _shape = _shapeBack = null; }
                 if (_presenter != null) Destroy(_presenter.gameObject);
                 if (_resolve != null) { Destroy(_resolve); _resolve = null; }
             }

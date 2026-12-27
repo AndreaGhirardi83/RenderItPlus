@@ -597,7 +597,8 @@ with 3 rows (3/4 of the pixels of factor 2), 0.032 with 4 rows (as many pixels).
 SMAA on: the FXAA of PostProcessing and the game's own do not know the rows and smooth vertical lines less (from
 factor 2 also untick "No antialiasing at factor 2 or more"). Vertical lines do not gain. Every
 effect of this mod takes the shape of the pixels into account; the bloom, depth of field and tilt-shift of the game and
-of PostProcessing do not (squashed: use Physical Bloom), and those of other mods may not. ReShade may need the aspect
+of PostProcessing do not (squashed: use Physical Bloom), and those of other mods may not. Intersection Marking Tool's paint
+is given the true shape of the picture while it draws, or it would be cut to pieces. ReShade may need the aspect
 ratio check of its depth detection off.
 
 16-bit is the default because the city camera is HDR: with a target of the same format Unity can render the scene
