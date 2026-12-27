@@ -11,7 +11,7 @@
 // axis), so it is one colour for the whole frame, a - curve(a). While the city camera draws, IMT's own materials read
 // a copy of the light buffer with that colour added; everything else reads the buffer itself. IMT's files are not
 // touched, and nothing is done per marking: about 40 material writes per frame (1.5 microseconds), one full-screen
-// copy on the GPU (0.06 ms at 4K, RTX 4070 Ti) and its video memory (66 MB at 4K).
+// copy on the GPU (0.06 ms at 4K, RTX 4070 Ti), in a temporary texture whose memory the image effects then reuse.
 // Tried in Unity 5.6.7 on 2026-12-22: ambient harmonics written on a material are ignored; a light buffer is not, and a
 // null one gives the material back the camera's own. Harmonics in the property block work, but would cost CPU time
 // for every marking. Made for IMT 1.15: if a later version works in linear, this file must go.
@@ -31,7 +31,7 @@ namespace RenderIt.Extras
         Material mat;
         Mesh quad;
         CommandBuffer cb;
-        RenderTexture copy;
+        RenderTexture copy, recorded;   // this frame's temporary texture, and the one that cb writes to
         Material[] paint;
         bool attached, bound, givenUp;
         int failedW, failedH;
@@ -83,13 +83,12 @@ namespace RenderIt.Extras
         void OnPreCull()
         {
             if (cb == null) return;
-            Unbind();   // (only if the camera's last frame was cut short)
+            End();   // (only if the camera's last frame was cut short)
             // Only there does IMT's shader read a linear light buffer and add the ambient light by itself
             if (MasterSwitch.Off || !cam.allowHDR || cam.actualRenderingPath != RenderingPath.DeferredLighting ||
                 QualitySettings.activeColorSpace != ColorSpace.Linear)
             {
                 Detach();
-                Release();
                 return;
             }
             // The materials can be loaded again during play (the game restarts its extensions when a mod is added or updated)
@@ -98,7 +97,7 @@ namespace RenderIt.Extras
                 paint = FindPaint();
                 if (paint == null) { enabled = false; return; }
             }
-            if (!EnsureTexture(cam.pixelWidth, cam.pixelHeight)) { Detach(); return; }
+            if (!Begin(cam.pixelWidth, cam.pixelHeight)) { Detach(); return; }
             // Back to the end of the event every frame: the ambient occlusion and the bounce light change the light buffer
             // there too, and add their buffers again whenever they are switched
             Detach();
@@ -110,16 +109,17 @@ namespace RenderIt.Extras
         // After every OnPreCull: the ambient light this frame is known (see GTAOBehaviour.OnPreRender)
         void OnPreRender()
         {
-            if (!attached) return;
+            if (copy == null) return;
             Color a = global::GTAO.GTAOBehaviour.FlatAmbient ? RenderSettings.ambientSkyColor.linear : global::GTAO.GTAOBehaviour.AmbientUp;
             mat.SetVector(idMissing, new Vector4(Missing(a.r), Missing(a.g), Missing(a.b), 0f));
             Bind(copy);
             bound = true;
         }
 
+        // Before the image effects ask for their own textures
         void OnPostRender()
         {
-            Unbind();
+            End();
         }
 
         static float Missing(float a)
@@ -134,33 +134,20 @@ namespace RenderIt.Extras
                 if (paint[i] != null) paint[i].SetTexture(idLightBuffer, texture);
         }
 
-        void Unbind()
+        bool Begin(int w, int h)
         {
-            if (!bound) return;
-            bound = false;
-            Bind(null);
-        }
-
-        bool EnsureTexture(int w, int h)
-        {
-            if (copy != null && copy.width == w && copy.height == h && copy.IsCreated()) return true;
             if (w < 8 || h < 8 || (givenUp && w == failedW && h == failedH)) return false;
-            Release();
-            copy = new RenderTexture(w, h, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
-            {
-                name = "RIP_MarkingPaintLight",
-                hideFlags = HideFlags.HideAndDontSave,
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            givenUp = !copy.Create();
+            copy = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            givenUp = !copy.IsCreated() && !copy.Create();
             if (givenUp)
             {
                 failedW = w; failedH = h;
-                Release();
+                End();
                 Debug.LogWarning("[Render It! Plus] Intersection Marking Tool's paint: no video memory for the light buffer's copy (" + w + "x" + h + ").");
                 return false;
             }
+            if (copy == recorded) return true;   // (nearly always the same one)
+            recorded = copy;
             mat.SetVector(idTexel, new Vector4(1f / w, 1f / h, 0f, 0f));
             cb.Clear();
             cb.SetGlobalTexture(idSource, BuiltinRenderTextureType.PrepassLight);
@@ -170,11 +157,11 @@ namespace RenderIt.Extras
             return true;
         }
 
-        void Release()
+        void End()
         {
-            if (copy == null) return;
-            copy.Release();
-            Destroy(copy);
+            if (bound) Bind(null);
+            bound = false;
+            if (copy != null) RenderTexture.ReleaseTemporary(copy);
             copy = null;
         }
 
@@ -186,9 +173,8 @@ namespace RenderIt.Extras
 
         void OnDisable()
         {
-            Unbind();
+            End();
             Detach();
-            Release();
         }
 
         void OnDestroy()

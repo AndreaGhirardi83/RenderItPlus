@@ -615,8 +615,8 @@ Intersection Marking Tool draws its lines, crosswalks and fillers with shaders o
 while the game works in linear: they get too little ambient light by day (orange patches under shoes and cars, where
 occlusion takes away more than the paint was given) and too much by night. While the city camera draws, their materials read
 a copy of the light buffer with the missing part added, so the paint takes the same light as the asphalt around it. None of
-that mod's files is changed. Cost: one full-screen copy on the GPU and its video memory (66 MB at 4K), only when that mod is
-in use. Made for version 1.15. "Everything off" (Alt+Shift+R) shows the paint as that mod draws it.
+that mod's files is changed. Cost: one full-screen copy on the GPU, only when that mod is in use; the image effects reuse its
+video memory. Made for version 1.15. "Everything off" (Alt+Shift+R) shows the paint as that mod draws it.
 
 ## Building (on Windows, with the game closed)
 

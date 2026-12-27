@@ -158,9 +158,8 @@ namespace RenderIt.Extras
         Matrix4x4 prevWorldToCamera, prevProjection;
         bool prevValid;
         // This frame's results, read by later command buffers: reduced normals + depth, bounce light + share of the
-        // ambient light and, at full resolution, the same two for the ambient occlusion to apply (only in its
-        // "ambient light only" mode)
-        RenderTexture normals, gi, share;
+        // ambient light (and, at full resolution, the same two for the ambient occlusion: _RIPBL_Share, in Record)
+        RenderTexture normals, gi;
         // Accumulation over time: the average of the frames before on the reduced grid (32-bit float: its alpha
         // holds the frames held and the share together), and the frames drawn since the trace's noise last
         // stood still (the place in the sequence of its shifts)
@@ -495,9 +494,6 @@ namespace RenderIt.Extras
             else if (Ensure(ref history, levelW[0], levelH[0], RenderTextureFormat.ARGBFloat, "RIP_BounceLightHistory",
                             idHistory, 0, idHistoryTex))
                 Clear(history);
-            // The bounce and the share at full resolution, for the occlusion to apply in its "ambient light only" mode
-            if (forAO) Ensure(ref share, w, h, RenderTextureFormat.ARGBHalf, "RIP_BounceLightShare", idShare);
-            else Release(ref share);
             if (view == ViewLight) Ensure(ref lightAll, w, h, RenderTextureFormat.ARGBHalf, "RIP_BounceLightAll", idLightAll);
             else Release(ref lightAll);
             if (withShapes)
@@ -579,7 +575,14 @@ namespace RenderIt.Extras
             // width would flatten the light for good.
             if (temporal) Blur(PassDenoise, 4f, 1f, 0.5f);
             else Blur(PassBlur, 4f, 0.5f, 0f);
-            if (forAO) Draw(share, PassShare);
+            if (forAO)
+            {
+                // The bounce and the share at full resolution, for the occlusion to apply in its "ambient light only"
+                // mode, read at the pixels' centres. Temporary: once released (cbCapture) the camera's image effects
+                // reuse its memory, and find it with the filter they expect.
+                cbTrace.GetTemporaryRT(idShare, w, h, 0, FilterMode.Bilinear, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+                Draw(idShare, PassShare);
+            }
 
             cbTrace.ReleaseTemporaryRT(idTmp);
             cbTrace.ReleaseTemporaryRT(idMean);
@@ -604,6 +607,7 @@ namespace RenderIt.Extras
                 cbLight.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);   // leave the final pass its own target
 
             cbCapture.Clear();
+            if (forAO) cbCapture.ReleaseTemporaryRT(idShare);   // (read by the occlusion at BeforeFinalPass, the last time)
             cbCapture.Blit(BuiltinRenderTextureType.CameraTarget, prev, mat, PassCapture);
             cbCapture.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
             // After the capture: not fed back
@@ -804,7 +808,6 @@ namespace RenderIt.Extras
             Release(ref prev);
             Release(ref normals);
             Release(ref gi);
-            Release(ref share);
             Release(ref history);
             Release(ref back);
             Release(ref facing);
